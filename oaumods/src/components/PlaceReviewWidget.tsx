@@ -8,6 +8,7 @@ import {
   RESTAURANT_REVIEW_TAGS,
   LOCATION_REVIEW_TAGS,
 } from '@/data/placeReviews';
+import { containsBlockedLanguage } from '@/lib/feedback-moderation';
 
 const STORAGE_KEY = 'oaumods_place_reviews_v1';
 const REVIEWS_EVENT = 'oaumods-place-reviews-updated';
@@ -55,12 +56,16 @@ interface PlaceReviewWidgetProps {
   placeId: string;
   placeName: string;
   placeType: 'restaurant' | 'location';
+  maxVisibleReviews?: number;
+  defaultOpen?: boolean;
 }
 
 export default function PlaceReviewWidget({
   placeId,
   placeName,
   placeType,
+  maxVisibleReviews = 2,
+  defaultOpen = false,
 }: PlaceReviewWidgetProps) {
   const userReviews = useSyncExternalStore(
     subscribeReviews,
@@ -68,7 +73,7 @@ export default function PlaceReviewWidget({
     getServerReviewsSnapshot
   );
 
-  const [openPlaceId, setOpenPlaceId] = useState<string | null>(null);
+  const [openPlaceId, setOpenPlaceId] = useState<string | null>(defaultOpen ? placeId : null);
   const [rating, setRating] = useState<number>(5);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [authorLabel, setAuthorLabel] = useState('');
@@ -107,6 +112,14 @@ export default function PlaceReviewWidget({
 
     if (rating < 1 || rating > 5) {
       setErrorState({ placeId, text: 'Please select a star rating between 1 and 5.' });
+      return;
+    }
+
+    if (containsBlockedLanguage(authorLabel) || containsBlockedLanguage(comment)) {
+      setErrorState({
+        placeId,
+        text: 'Please keep your review respectful. Remove profanity or abusive language and try again.',
+      });
       return;
     }
 
@@ -208,10 +221,10 @@ export default function PlaceReviewWidget({
         </div>
       )}
 
-      {/* Up to 2 Recent Student Review Snippets */}
+      {/* Recent Student Review Snippets */}
       {reviewsForPlace.length > 0 && (
         <div className="space-y-1.5">
-          {reviewsForPlace.slice(0, 2).map((rev) => (
+          {reviewsForPlace.slice(0, maxVisibleReviews).map((rev) => (
             <div
               key={rev.id}
               className={`p-2 border text-[11px] space-y-1 ${

@@ -34,5 +34,7 @@ jobs:
         run: npm ci
       - name: Run ESLint
         run: npm run lint
+      - name: Run feedback moderation tests
+        run: npm run test:feedback-moderation
       - name: Build Next.js app
         run: npm run build

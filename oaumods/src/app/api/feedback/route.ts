@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { containsBlockedLanguage } from '@/lib/feedback-moderation';
 
 interface FeedbackPayload {
   category?: string;
@@ -54,6 +55,22 @@ export async function POST(request: NextRequest) {
     const safePageOrPlace = typeof pageOrPlace === 'string' ? pageOrPlace.trim().slice(0, 200) : 'Not specified';
     const safeCategory = typeof category === 'string' ? category.trim().slice(0, 100) : 'General feedback';
     const safeSource = typeof source === 'string' ? source.trim().slice(0, 100) : 'OAUMods web app';
+
+    // 3. Content moderation check before dispatching to any channel
+    if (
+      containsBlockedLanguage(safeMessage) ||
+      containsBlockedLanguage(safePageOrPlace)
+    ) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: 'BLOCKED_LANGUAGE',
+          error: 'Please keep your feedback respectful. Remove profanity or abusive language and try again.',
+        },
+        { status: 422 }
+      );
+    }
+
     const timestamp = new Date().toISOString();
 
     const deliveredVia: string[] = [];
