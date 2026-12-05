@@ -1,25 +1,27 @@
 import type { MetadataRoute } from 'next';
+import { CAMPUS_VENUES } from '@/data/campusVenues';
 
 const BASE_URL = 'https://oaumods.vercel.app';
 
 /**
  * Dynamic Sitemap Generator for OAUMods (Great Ife Freshman Companion).
- * Indexes all 13 canonical public routes across the Institutional Portal
- * and Freshman Companion Application, excluding redirect routes (/app/gpa).
+ * Indexes all canonical public routes, the 2026/2027 Rain Semester calendar,
+ * and every shareable campus venue page (/app/venues/[slug]).
  */
 export default function sitemap(): MetadataRoute.Sitemap {
   const currentDate = new Date();
+
+  const venueRoutes: MetadataRoute.Sitemap = CAMPUS_VENUES.map((venue) => ({
+    url: `${BASE_URL}/app/venues/${venue.slug}`,
+    lastModified: currentDate,
+    changeFrequency: 'weekly',
+    priority: 0.8,
+  }));
 
   return [
     // Primary Entrypoint (Institutional Portal)
     {
       url: `${BASE_URL}/`,
-      lastModified: currentDate,
-      changeFrequency: 'daily',
-      priority: 1.0,
-    },
-    {
-      url: `${BASE_URL}`,
       lastModified: currentDate,
       changeFrequency: 'daily',
       priority: 1.0,
@@ -50,6 +52,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'weekly',
       priority: 0.9,
     },
+    {
+      url: `${BASE_URL}/app/calendar`,
+      lastModified: currentDate,
+      changeFrequency: 'weekly',
+      priority: 0.9,
+    },
     // Freshman Core Academic & Venue Tools
     {
       url: `${BASE_URL}/app/venues`,
@@ -69,6 +77,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'weekly',
       priority: 0.85,
     },
+    // Shareable Campus Venue Detail Pages
+    ...venueRoutes,
     // Institutional Portal Guides & Directories
     {
       url: `${BASE_URL}/faculties`,

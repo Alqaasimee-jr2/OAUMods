@@ -19,12 +19,41 @@ export async function generateMetadata({ params }: VenuePageProps): Promise<Meta
   const { slug } = await params;
   const venue = getCampusVenueBySlug(slug);
   if (!venue) {
-    return { title: 'Venue Not Found | OAUMods' };
+    return { title: 'Venue Not Found' };
   }
 
+  const pageTitle = `${venue.name} (${venue.code}) — OAU Campus Venue`;
+  const pageDescription = `${venue.location}. Directions, courses (${venue.courses}), fresher tips, and student reviews for ${venue.name} at Obafemi Awolowo University.`;
+  const canonicalPath = `/app/venues/${venue.slug}`;
+
   return {
-    title: `${venue.name} (${venue.code}) | OAUMods Campus Venues`,
-    description: `${venue.location}. Directions, courses (${venue.courses}), fresher tips, and student reviews for ${venue.name} at Obafemi Awolowo University.`,
+    title: pageTitle,
+    description: pageDescription,
+    alternates: {
+      canonical: canonicalPath,
+    },
+    openGraph: {
+      title: `${pageTitle} | OAUMods`,
+      description: pageDescription,
+      url: `https://oaumods.vercel.app${canonicalPath}`,
+      siteName: 'OAUMods | Great Ife Freshman Companion',
+      locale: 'en_NG',
+      type: 'article',
+      images: [
+        {
+          url: '/og-image.png',
+          width: 1200,
+          height: 630,
+          alt: `${venue.name} (${venue.code}) — Obafemi Awolowo University`,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${pageTitle} | OAUMods`,
+      description: pageDescription,
+      images: ['/og-image.png'],
+    },
   };
 }
 
@@ -40,8 +69,30 @@ export default async function VenueDetailPage({ params }: VenuePageProps) {
     (item) => item.scope === venue.scope && item.slug !== venue.slug
   ).slice(0, 3);
 
+  const venueJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Place',
+    name: `${venue.name} (${venue.code})`,
+    description: `${venue.location}. ${venue.directions}`,
+    url: `https://oaumods.vercel.app/app/venues/${venue.slug}`,
+    containedInPlace: {
+      '@type': 'CollegeOrUniversity',
+      name: 'Obafemi Awolowo University',
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'Ile-Ife',
+        addressRegion: 'Osun State',
+        addressCountry: 'NG',
+      },
+    },
+  };
+
   return (
     <div className="space-y-6 text-left">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(venueJsonLd) }}
+      />
       {/* Back navigation */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
